@@ -93,7 +93,7 @@ button, input, select, textarea { font: inherit; }
 .hero__foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .hero::after { content: ""; position: absolute; inset: 0; background: rgba(22, 36, 27, .46); }
 .hero__contenido { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; }
-.hero .t-gigante { font-size: clamp(68px, 13vw, 184px); font-weight: 200; }
+.hero .t-gigante { font-size: clamp(68px, 13vw, 184px); font-weight: 700; letter-spacing: -.035em; }
 .hero h1 { margin: 24px 0 0; max-width: 640px; font-size: clamp(19px, 2vw, 25px); line-height: 1.3; font-weight: 500; }
 .hero .boton { margin-top: 32px; }
 
