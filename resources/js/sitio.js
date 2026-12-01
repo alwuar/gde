@@ -229,3 +229,134 @@ if (paleta) {
     });
     paleta.addEventListener('click', (e) => { if (e.target === paleta) cerrar(); });
 }
+
+/* Apartar con Nerby: calendario de la experiencia, personas y cuenta del apartado. Sin pre-reservas, se queda WhatsApp */
+const apartar = $('[data-apartar]');
+if (apartar) {
+    const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+    const reserva = apartar.closest('.reserva');
+    const meses = new Map();
+    const hoy = new Date();
+    const mesHoy = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}`;
+    let exp = null, mes = null, fecha = $('[data-ap-fecha]', apartar).value || null;
+    const dinero = (n) => '$' + Number(n).toLocaleString('es-MX', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+    const mover = (m, n) => { const [a, b] = m.split('-').map(Number); const d = new Date(a, b - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+    const error = (t) => { const p = $('[data-ap-error]', apartar); p.textContent = t || ''; p.hidden = ! t; };
+
+    const traer = async (m) => {
+        if (meses.has(m)) return meses.get(m);
+        const r = await fetch(apartar.dataset.calendario + (m ? '?mes=' + m : ''), { headers: { Accept: 'application/json' } });
+        if (! r.ok) throw new Error('sin calendario');
+        const j = await r.json();
+        meses.set(j.mes, j);
+        return j;
+    };
+
+    const cuenta = () => {
+        if (! exp) return;
+        const v = $('[data-ap-variante]', apartar);
+        const variante = v && exp.variantes.find((x) => x.nombre === v.value);
+        const base = variante ? Number(variante.precio) : Number(exp.precio);
+        const personas = Number($('[data-ap-personas]', apartar).value) || 1;
+        const total = exp.unidad === 'grupo' ? base : base * personas;
+        const ap = Math.round(total * exp.porcentaje) / 100;
+        $('[data-ap-total]', apartar).textContent = dinero(total);
+        $('[data-ap-pct]', apartar).textContent = exp.porcentaje + '%';
+        $('[data-ap-apartado]', apartar).textContent = dinero(ap);
+        $('[data-ap-resta]', apartar).textContent = dinero(Math.max(0, total - ap));
+        $('[data-ap-boton]', apartar).textContent = 'Apartar ' + dinero(ap);
+    };
+
+    const horas = (dia) => {
+        const caja = $('[data-ap-horas]', apartar);
+        caja.innerHTML = '';
+        caja.hidden = ! dia || ! exp.horarios.length;
+        if (caja.hidden) return;
+        dia.horarios.forEach((h, i) => {
+            const l = document.createElement('label');
+            l.className = 'hora';
+            l.innerHTML = `<input type="radio" name="hora" value="${h.hora}" ${i === 0 && dia.horarios.length === 1 ? 'checked' : ''}><span>${h.hora}</span>`
+                + (h.lugares !== null && h.lugares <= 5 ? `<small>${h.lugares === 1 ? 'Queda 1' : 'Quedan ' + h.lugares}</small>` : '');
+            caja.append(l);
+        });
+    };
+
+    const pintar = (j) => {
+        mes = j.mes;
+        const [a, b] = mes.split('-').map(Number);
+        $('[data-cal-titulo]', apartar).textContent = `${MESES[b - 1]} ${a}`;
+        $('[data-cal-ant]', apartar).disabled = mes <= mesHoy;
+        $('[data-cal-sig]', apartar).disabled = mes >= mover(mesHoy, 11);
+        const dias = $('[data-cal-dias]', apartar);
+        dias.innerHTML = '';
+        const hueco = (new Date(a, b - 1, 1).getDay() + 6) % 7;   // la semana empieza en lunes
+        for (let i = 0; i < hueco; i++) dias.append(document.createElement('span'));
+        j.dias.forEach((d) => {
+            const bt = document.createElement('button');
+            bt.type = 'button';
+            bt.textContent = Number(d.fecha.slice(8));
+            bt.className = 'cal__dia cal__dia--' + d.estado + (d.fecha === fecha ? ' es-elegido' : '');
+            bt.disabled = d.estado !== 'libre';
+            bt.setAttribute('aria-label', d.fecha + ({ libre: '', lleno: ', lleno', cerrado: ', sin salida', pasado: '' }[d.estado] || ''));
+            bt.setAttribute('aria-pressed', d.fecha === fecha ? 'true' : 'false');
+            bt.addEventListener('click', () => {
+                fecha = d.fecha;
+                $('[data-ap-fecha]', apartar).value = fecha;
+                $$('.cal__dia', dias).forEach((x) => { x.classList.remove('es-elegido'); x.setAttribute('aria-pressed', 'false'); });
+                bt.classList.add('es-elegido'); bt.setAttribute('aria-pressed', 'true');
+                horas(d); error('');
+            });
+            dias.append(bt);
+        });
+        const elegido = j.dias.find((d) => d.fecha === fecha && d.estado === 'libre');
+        if (fecha && fecha.startsWith(mes)) horas(elegido || null);
+    };
+
+    const ir = async (m) => {
+        try { pintar(await traer(m)); } catch (e) { error('No pudimos cargar el calendario. Intenta de nuevo o escríbenos por WhatsApp.'); }
+    };
+
+    (async () => {
+        let j;
+        try { j = await traer(fecha ? fecha.slice(0, 7) : null); } catch (e) { return; }
+        exp = j.experiencia;
+        if (! exp.reservable) return;
+        apartar.hidden = false;
+        reserva.classList.add('reserva--apartar');
+        $$('[data-ap-ocultar]', reserva).forEach((el) => { el.hidden = true; });
+        const wa = $('[data-ap-wa]', reserva);
+        wa.classList.replace('boton--selva', 'boton--borde-oscuro');
+        wa.classList.remove('boton--grande');
+        $('span', wa).textContent = '¿Dudas? Escríbenos';
+        const barra = $('[data-ap-barra]');
+        if (barra) { barra.href = '#reservar'; barra.removeAttribute('rel'); $('span', barra).textContent = 'Apartar fecha'; $('svg', barra)?.remove(); }
+        $('[data-ap-horas-conf]', apartar).textContent = exp.horas_confirmar;
+        const p = $('[data-ap-personas]', apartar);
+        p.min = exp.min_personas; p.max = exp.max_personas;
+        p.value = limitar(Number(p.value) || exp.min_personas, exp.min_personas, exp.max_personas);
+        pintar(j);
+        cuenta();
+    })();
+
+    $('[data-cal-ant]', apartar).addEventListener('click', () => ir(mover(mes, -1)));
+    $('[data-cal-sig]', apartar).addEventListener('click', () => ir(mover(mes, 1)));
+    const personas = $('[data-ap-personas]', apartar);
+    const paso = (n) => { personas.value = limitar((Number(personas.value) || 1) + n, Number(personas.min) || 1, Number(personas.max) || 99); cuenta(); };
+    $('[data-ap-menos]', apartar).addEventListener('click', () => paso(-1));
+    $('[data-ap-mas]', apartar).addEventListener('click', () => paso(1));
+    personas.addEventListener('input', cuenta);
+    $('[data-ap-variante]', apartar)?.addEventListener('change', cuenta);
+
+    apartar.addEventListener('submit', (ev) => {
+        const f = new FormData(apartar);
+        const falta = ! f.get('fecha') ? 'Elige una fecha en el calendario.'
+            : exp && exp.horarios.length && ! f.get('hora') ? 'Elige un horario.'
+            : ! String(f.get('nombre') || '').trim() ? 'Escribe tu nombre.'
+            : ! /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(f.get('email') || '')) ? 'Escribe un correo válido.'
+            : String(f.get('telefono') || '').replace(/\D/g, '').length < 10 ? 'Escribe tu WhatsApp a 10 dígitos.' : '';
+        if (falta) { ev.preventDefault(); error(falta); return; }
+        const bt = $('[data-ap-boton]', apartar);
+        bt.disabled = true;
+        bt.textContent = 'Llevándote a pagar…';
+    });
+}

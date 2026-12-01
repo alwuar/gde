@@ -106,13 +106,61 @@
             @if($e->variantes)
                 <ul>@foreach($e->variantes as $v)<li>{{ $v['nombre'] }}@if(!empty($v['precio'])): ${{ number_format((float) $v['precio']) }}@endif</li>@endforeach</ul>
             @endif
-            <p class="reserva__aviso">Disponibilidad: {{ rtrim($e->disponibilidad ?: 'se confirma por WhatsApp', '.') }}.</p>
-            <a class="boton boton--selva boton--grande" href="{{ $e->enlace_whatsapp }}" data-evento="solicitar_reservacion" data-etiqueta="{{ $e->nombre }}" rel="noopener">@include('sitio.partes.icono-wa') Solicitar reservación</a>
-            <div class="reserva__mensaje">
+            @if(\App\Support\Nerby::activo())
+                {{-- Apartado con Nerby: el calendario llega por JavaScript; si la experiencia no recibe pre-reservas, se queda solo WhatsApp --}}
+                <form class="apartar" method="post" action="{{ route('experiencias.apartar', $e) }}" data-apartar data-calendario="{{ route('experiencias.calendario', $e) }}" @if(! $errors->has('apartar')) hidden @endif novalidate>
+                    @csrf
+                    <input type="hidden" name="fecha" value="{{ old('fecha') }}" data-ap-fecha>
+                    <input type="hidden" name="t" value="{{ now()->timestamp }}">
+                    <div class="sr" aria-hidden="true"><label>Sitio web <input name="sitio_web" tabindex="-1" autocomplete="off"></label></div>
+
+                    <fieldset class="apartar__paso">
+                        <legend>1. Elige tu fecha</legend>
+                        <div class="cal" data-cal>
+                            <div class="cal__mes"><button type="button" data-cal-ant aria-label="Mes anterior">‹</button><strong data-cal-titulo aria-live="polite">…</strong><button type="button" data-cal-sig aria-label="Mes siguiente">›</button></div>
+                            <div class="cal__semana" aria-hidden="true"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+                            <div class="cal__dias" data-cal-dias role="grid"></div>
+                        </div>
+                        <div class="apartar__horas" data-ap-horas hidden></div>
+                    </fieldset>
+
+                    <fieldset class="apartar__paso">
+                        <legend>2. ¿Cuántos van?</legend>
+                        <div class="apartar__fila">
+                            <div class="paso-num"><button type="button" data-ap-menos aria-label="Una persona menos">−</button><input type="number" name="personas" value="{{ old('personas', 2) }}" min="1" inputmode="numeric" aria-label="Personas" data-ap-personas><button type="button" data-ap-mas aria-label="Una persona más">+</button></div>
+                            @if($e->variantes)
+                                <select name="variante" class="apartar__campo" aria-label="Opción" data-ap-variante>
+                                    @foreach($e->variantes as $v)<option value="{{ $v['nombre'] }}" @selected(old('variante') === $v['nombre'])>{{ $v['nombre'] }}</option>@endforeach
+                                </select>
+                            @endif
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="apartar__paso">
+                        <legend>3. Tus datos</legend>
+                        <input class="apartar__campo" name="nombre" value="{{ old('nombre') }}" placeholder="Nombre completo" autocomplete="name" required maxlength="160" aria-label="Nombre completo">
+                        <input class="apartar__campo" type="email" name="email" value="{{ old('email') }}" placeholder="Correo" autocomplete="email" required maxlength="160" aria-label="Correo">
+                        <input class="apartar__campo" type="tel" name="telefono" value="{{ old('telefono') }}" placeholder="WhatsApp" autocomplete="tel" required maxlength="30" aria-label="WhatsApp">
+                    </fieldset>
+
+                    <dl class="apartar__cuenta" data-ap-cuenta>
+                        <div><dt>Total</dt><dd data-ap-total>—</dd></div>
+                        <div class="fuerte"><dt>Apartas hoy (<span data-ap-pct>—</span>)</dt><dd data-ap-apartado>—</dd></div>
+                        <div><dt>Pagas el día</dt><dd data-ap-resta>—</dd></div>
+                    </dl>
+                    @error('apartar')<p class="apartar__error" role="alert">{{ $message }}</p>@enderror
+                    <p class="apartar__error" role="alert" data-ap-error hidden></p>
+                    <button class="boton boton--selva boton--grande" data-ap-boton data-evento="apartar" data-etiqueta="{{ $e->nombre }}">Apartar</button>
+                    <p class="apartar__nota">Solo se <strong>retiene</strong> en tu tarjeta: confirmamos con el proveedor en máximo <span data-ap-horas-conf>48</span> horas. Si hay lugar se cobra; si no, se libera y no pagas nada.</p>
+                </form>
+            @endif
+            <p class="reserva__aviso" data-ap-ocultar>Disponibilidad: {{ rtrim($e->disponibilidad ?: 'se confirma por WhatsApp', '.') }}.</p>
+            <a class="boton boton--selva boton--grande" href="{{ $e->enlace_whatsapp }}" data-evento="solicitar_reservacion" data-etiqueta="{{ $e->nombre }}" rel="noopener" data-ap-wa>@include('sitio.partes.icono-wa') <span>Solicitar reservación</span></a>
+            <div class="reserva__mensaje" data-ap-ocultar>
                 <p><strong>Así llega tu mensaje:</strong></p>
                 <blockquote>{{ $e->mensaje_whatsapp ?: Whatsapp::mensajeReserva($e->nombre) }}</blockquote>
             </div>
-            <p class="nota">Sin pago en línea. Confirmamos el precio final antes de cerrar.</p>
+            <p class="nota" data-ap-ocultar>Sin pago en línea. Confirmamos el precio final antes de cerrar.</p>
         </aside>
     </div>
 </div>
@@ -136,7 +184,7 @@
 
 <div class="barra-reserva">
     <div>@if($e->precio_texto)Desde<br><strong>{{ $e->precio_texto }}</strong> {{ $e->unidad_nombre }}@else Precio a consultar @endif</div>
-    <a class="boton boton--selva" href="{{ $e->enlace_whatsapp }}" data-evento="solicitar_reservacion" data-etiqueta="{{ $e->nombre }}" rel="noopener">@include('sitio.partes.icono-wa') Solicitar reservación</a>
+    <a class="boton boton--selva" href="{{ $e->enlace_whatsapp }}" data-evento="solicitar_reservacion" data-etiqueta="{{ $e->nombre }}" rel="noopener" data-ap-barra>@include('sitio.partes.icono-wa') <span>Solicitar reservación</span></a>
 </div>
 
 <dialog id="visor" class="visor" aria-label="Fotos de {{ $e->nombre }}">

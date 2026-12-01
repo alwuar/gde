@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Categoria;
 use App\Models\Experiencia;
 use App\Support\Imagenes;
+use App\Support\Nerby;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -41,7 +42,7 @@ class ExperienciaController extends Controller
         $e = new Experiencia();
         $this->guardar($request, $e);
 
-        return redirect()->route('panel.experiencias.edit', $e)->with('ok', 'Experiencia creada.');
+        return redirect()->route('panel.experiencias.edit', $e)->with('ok', 'Experiencia creada.')->with('aviso', $this->nerby($e));
     }
 
     public function edit(Experiencia $experiencia)
@@ -53,7 +54,7 @@ class ExperienciaController extends Controller
     {
         $this->guardar($request, $experiencia);
 
-        return back()->with('ok', 'Cambios guardados.');
+        return back()->with('ok', 'Cambios guardados.')->with('aviso', $this->nerby($experiencia));
     }
 
     public function destroy(Experiencia $experiencia)
@@ -61,9 +62,17 @@ class ExperienciaController extends Controller
         foreach ($experiencia->fotos as $f) {
             Imagenes::borrar($f);
         }
+        Nerby::quitar($experiencia);
         $experiencia->delete();
 
         return redirect()->route('panel.experiencias.index')->with('ok', 'Experiencia eliminada.');
+    }
+
+    /** Manda la experiencia a Nerby para las pre-reservas; si no contesta, se avisa sin perder lo guardado */
+    private function nerby(Experiencia $e): ?string
+    {
+        if (! Nerby::activo() || Nerby::sincronizar($e)) return null;
+        return 'Se guardó, pero Nerby no respondió: las pre-reservas de esta experiencia se actualizan la próxima vez que guardes.';
     }
 
     public function duplicar(Experiencia $experiencia)

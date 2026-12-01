@@ -33,6 +33,7 @@
     </aside>
     <main class="principal">
         @if(session('ok'))<div class="aviso aviso--ok" role="status">{{ session('ok') }}</div>@endif
+        @if(session('aviso'))<div class="aviso aviso--error" role="status">{{ session('aviso') }}</div>@endif
         @if(session('error'))<div class="aviso aviso--error" role="alert">{{ session('error') }}</div>@endif
         @if($errors->any())<div class="aviso aviso--error" role="alert">Revisa los campos marcados: {{ $errors->first() }}</div>@endif
         @yield('contenido')

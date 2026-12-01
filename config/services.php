@@ -28,6 +28,12 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // Pre-reservas con apartado: el calendario, el pago y la bandeja del guía viven en Nerby (Experiencias)
+    'nerby' => [
+        'url' => rtrim(env('NERBY_URL', 'https://nerbyapp.com'), '/'),
+        'llave' => env('NERBY_LLAVE'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

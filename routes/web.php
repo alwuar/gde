@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [Sitio\InicioController::class, 'index'])->name('inicio');
 Route::get('/experiencias', [Sitio\ExperienciaController::class, 'index'])->name('experiencias');
 Route::get('/experiencias/{experiencia:slug}', [Sitio\ExperienciaController::class, 'show'])->name('experiencias.ver');
+Route::get('/experiencias/{experiencia:slug}/calendario', [Sitio\ApartarController::class, 'calendario'])->middleware('throttle:60,1')->name('experiencias.calendario');
+Route::post('/experiencias/{experiencia:slug}/apartar', [Sitio\ApartarController::class, 'apartar'])->middleware('throttle:6,10')->name('experiencias.apartar');
 Route::get('/blog', [Sitio\BlogController::class, 'index'])->name('blog');
 Route::get('/blog/categoria/{categoria}', [Sitio\BlogController::class, 'index'])->name('blog.categoria');
 Route::get('/blog/{articulo:slug}', [Sitio\BlogController::class, 'show'])->name('blog.ver');

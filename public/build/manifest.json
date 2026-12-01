@@ -53,12 +53,12 @@
     ]
   },
   "resources/js/sitio.js": {
-    "file": "assets/sitio-YOL1l_AD.js",
+    "file": "assets/sitio-Cq7wiQAu.js",
     "name": "sitio",
     "src": "resources/js/sitio.js",
     "isEntry": true,
     "css": [
-      "assets/sitio-B8lEaB19.css"
+      "assets/sitio-CnW8sZkn.css"
     ],
     "assets": [
       "assets/fraunces-vietnamese-wght-normal-CnvboYUG.woff2",
