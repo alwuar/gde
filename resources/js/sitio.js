@@ -360,3 +360,59 @@ if (apartar) {
         bt.textContent = 'Llevándote a pagar…';
     });
 }
+
+/* Hero: «Yucatán» letra por letra; con el cursor las letras cercanas engordan (Fraunces es variable) y al bajar,
+   la palabra se queda atrás y se desvanece. Nada de esto corre con «reducir movimiento». */
+const heroPalabra = $('.hero .t-gigante');
+if (heroPalabra && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+    const hero = heroPalabra.closest('.hero');
+    const contenido = $('.hero__contenido', hero);
+    const foto = $('.hero__foto', hero);
+    const letras = Array.from(heroPalabra.textContent.trim()).map((ch, i) => {
+        const s = document.createElement('span');
+        s.className = 'letra';
+        s.style.setProperty('--i', i);
+        s.textContent = ch === ' ' ? ' ' : ch;
+        return s;
+    });
+    heroPalabra.replaceChildren(...letras);
+    heroPalabra.classList.add('partida');
+    // Al terminar de entrar, cada letra queda lista para reaccionar al cursor
+    letras.forEach((l) => l.addEventListener('animationend', () => l.classList.add('lista'), { once: true }));
+
+    if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+        let x = null, y = null, pendiente = false;
+        const pintar = () => {
+            pendiente = false;
+            letras.forEach((l) => {
+                if (! l.classList.contains('lista')) return;
+                if (x === null) { l.style.fontWeight = ''; l.style.transform = ''; return; }
+                const r = l.getBoundingClientRect();
+                const d = Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2));
+                const f = Math.max(0, 1 - d / 320);                 // 1 encima, 0 lejos
+                l.style.fontWeight = String(Math.round(700 + 200 * f));   // 700 normal, hasta 900 bajo el cursor
+                l.style.transform = `translateY(${(-f * 10).toFixed(1)}px)`;
+            });
+        };
+        const pedir = () => { if (! pendiente) { pendiente = true; requestAnimationFrame(pintar); } };
+        hero.addEventListener('pointermove', (e) => { x = e.clientX; y = e.clientY; pedir(); });
+        hero.addEventListener('pointerleave', () => { x = null; pedir(); });
+    }
+
+    // La animación de entrada de la foto manda sobre su transform: al terminar se quita para que el parallax mande
+    let fotoLista = ! foto;
+    foto?.addEventListener('animationend', () => { foto.style.animation = 'none'; fotoLista = true; alBajar(); }, { once: true });
+
+    // Al bajar: la foto va más lento (parallax) y el texto sube y se apaga
+    let pendienteScroll = false;
+    const alBajar = () => {
+        pendienteScroll = false;
+        const h = hero.offsetHeight, y = Math.min(window.scrollY, h);
+        if (y >= h) return;
+        const p = y / h;
+        if (fotoLista && foto) foto.style.transform = `translateY(${(y * .35).toFixed(1)}px) scale(${1 + p * .06})`;
+        contenido.style.transform = `translateY(${(-y * .18).toFixed(1)}px)`;
+        contenido.style.opacity = String(Math.max(0, 1 - p * 1.4));
+    };
+    addEventListener('scroll', () => { if (! pendienteScroll) { pendienteScroll = true; requestAnimationFrame(alBajar); } }, { passive: true });
+}
