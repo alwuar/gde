@@ -1,0 +1,45 @@
+<?php
+
+return [
+    'accepted' => 'Debes aceptar :attribute.',
+    'alpha_dash' => ':Attribute solo puede tener letras, números, guiones y guiones bajos.',
+    'array' => ':Attribute debe ser una lista.',
+    'boolean' => ':Attribute debe ser sí o no.',
+    'confirmed' => 'La confirmación de :attribute no coincide.',
+    'current_password' => 'La contraseña actual no es correcta.',
+    'date' => ':Attribute no es una fecha válida.',
+    'email' => ':Attribute debe ser un correo válido.',
+    'exists' => ':Attribute no es válido.',
+    'image' => ':Attribute debe ser una imagen (JPG, PNG o WebP).',
+    'in' => ':Attribute no es válido.',
+    'integer' => ':Attribute debe ser un número entero.',
+    'max' => [
+        'array' => ':Attribute no puede tener más de :max elementos.',
+        'file' => ':Attribute no puede pesar más de :max kilobytes.',
+        'numeric' => ':Attribute no puede ser mayor que :max.',
+        'string' => ':Attribute no puede tener más de :max caracteres.',
+    ],
+    'min' => [
+        'array' => ':Attribute debe tener al menos :min elementos.',
+        'file' => ':Attribute debe pesar al menos :min kilobytes.',
+        'numeric' => ':Attribute debe ser al menos :min.',
+        'string' => ':Attribute debe tener al menos :min caracteres.',
+    ],
+    'numeric' => ':Attribute debe ser un número.',
+    'password' => ['min' => ':Attribute debe tener al menos :min caracteres.'],
+    'regex' => 'El formato de :attribute no es válido.',
+    'required' => 'Falta :attribute.',
+    'required_with' => 'Escribe :attribute para cambiar la contraseña.',
+    'string' => ':Attribute debe ser texto.',
+    'unique' => 'Ese :attribute ya está en uso.',
+    'uploaded' => 'No se pudo subir :attribute. Revisa que no pese demasiado.',
+    'url' => ':Attribute debe ser un enlace completo (https://…).',
+
+    'attributes' => [
+        'nombre' => 'el nombre', 'titulo' => 'el título', 'email' => 'el correo', 'password' => 'la contraseña',
+        'categoria_id' => 'la categoría', 'zona' => 'la zona', 'estado' => 'el estado', 'mensaje' => 'el mensaje',
+        'contacto' => 'el correo o teléfono', 'privacidad' => 'el aviso de privacidad', 'descripcion' => 'la descripción',
+        'descripcion_corta' => 'la descripción corta', 'slug' => 'la dirección (URL)', 'categoria' => 'la categoría',
+        'resumen' => 'el resumen', 'seo_titulo' => 'el título para buscadores', 'seo_descripcion' => 'la descripción para buscadores',
+    ],
+];
