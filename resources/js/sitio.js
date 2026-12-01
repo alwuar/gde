@@ -79,13 +79,72 @@ $$('[data-compartir]').forEach((b) => b.addEventListener('click', async () => {
 }));
 
 // Aparición suave de bloques al hacer scroll
-if ('IntersectionObserver' in window) {
+/* Animaciones de todo el sitio: títulos palabra por palabra, bloques que suben escalonados, fotos que se descubren y
+   números que cuentan. Todo se marca desde aquí para que sin JavaScript (o con «reducir movimiento») el sitio se vea completo. */
+const conMovimiento = 'IntersectionObserver' in window && matchMedia('(prefers-reduced-motion: no-preference)').matches;
+const fuera = '.hero, .filtros, .boton-filtrar, .gx-cab, .gx-menu, .apartar, .visor, .cookies, .wa-flotante, .barra-reserva, [hidden]';
+if (conMovimiento) {
     const io = new IntersectionObserver((entradas) => entradas.forEach((en) => {
-        if (en.isIntersecting) { en.target.classList.add('visible'); io.unobserve(en.target); }
-    }), { rootMargin: '0px 0px -10% 0px' });
+        if (! en.isIntersecting) return;
+        const el = en.target;
+        io.unobserve(el);
+        if (el.classList.contains('t-anim') || el.classList.contains('aparece')) el.classList.add('visible');
+        if (el.classList.contains('a-espera')) { el.classList.replace('a-espera', 'a-entra'); el.addEventListener('transitionend', () => { el.classList.remove('a-entra'); el.style.removeProperty('--d'); }, { once: true }); }
+        if (el.classList.contains('f-espera')) { el.classList.replace('f-espera', 'f-entra'); el.addEventListener('animationend', () => el.classList.remove('f-entra'), { once: true }); }
+        if (el.dataset.cuenta) contar(el);
+    }), { rootMargin: '0px 0px -8% 0px' });
+    const libre = (el) => ! el.closest(fuera) && ! el.dataset.anim && (el.dataset.anim = '1');
+
+    // Títulos (solo texto): cada palabra en su máscara
+    $$('main h1, main .t-1, main .t-2, main .t-3, main .contacto__grande, .pie__titulo').filter(libre).forEach((t) => {
+        if (t.children.length) { t.classList.add('a-espera'); io.observe(t); return; }
+        const palabras = t.textContent.trim().split(/\s+/);
+        t.textContent = '';
+        palabras.forEach((p, i) => {
+            const m = document.createElement('span'); m.className = 'palabra';
+            const s = document.createElement('span'); s.textContent = p; s.style.setProperty('--w', i);
+            m.append(s); t.append(m, ' ');
+        });
+        t.setAttribute('aria-label', palabras.join(' '));
+        t.classList.remove('aparece');
+        t.classList.add('t-anim');
+        io.observe(t);
+    });
+
+    // Fotos de contenido (no íconos ni la foto del hero)
+    $$('main img, .pie img').filter((img) => ! img.closest(fuera) && (img.width || 0) >= 80 && ! img.closest('.gx-marca')).filter(libre).forEach((img, i, todas) => {
+        const rej = img.closest('.rejilla, .categorias, .destacadas, .articulos, .galeria, .listas');
+        img.style.setProperty('--d', rej ? [...rej.children].findIndex((c) => c.contains(img)) % 4 : 0);
+        img.classList.add('f-espera'); io.observe(img);
+    });
+
+    // Rejillas: sus hijos entran escalonados
+    $$('main .rejilla, main .categorias, main .destacadas, main .articulos, main .pasos, main .datos, main .nosotros__datos, main .listas, main .galeria, .pie__rejilla').forEach((rej) => {
+        if (rej.closest(fuera)) return;
+        [...rej.children].filter(libre).forEach((c, i) => { c.style.setProperty('--d', i % 4); c.classList.add('a-espera'); io.observe(c); });
+    });
+
+    // Lo demás del contenido: etiquetas, entradillas, botones, párrafos del blog, cajas
+    $$('main .etiqueta, main .entradilla, main .encabezado > *, main .cabecera > *, main .prosa > *, main .boton, main .caja, main .franja__interior > *, main .reserva, main .formulario, main .pastillas, main .meta, main .miga, .pie__rejilla ~ *')
+        .filter(libre).forEach((el) => { el.classList.add('a-espera'); io.observe(el); });
+
+    // Números que cuentan (500+, 12, 98 %…)
+    $$('.dato__numero').forEach((n) => { const m = n.textContent.trim().match(/^(\D*)(\d[\d,]*)(.*)$/); if (m) { n.dataset.cuenta = n.textContent.trim(); io.observe(n); } });
+
     $$('.aparece').forEach((el) => io.observe(el));
 } else {
     $$('.aparece').forEach((el) => el.classList.add('visible'));
+}
+
+function contar(n) {
+    const [, antes, num, despues] = n.dataset.cuenta.match(/^(\D*)(\d[\d,]*)(.*)$/);
+    const fin = Number(num.replace(/,/g, '')), t0 = performance.now(), dura = 1400;
+    const paso = (t) => {
+        const p = Math.min(1, (t - t0) / dura), e = 1 - Math.pow(1 - p, 3);
+        n.textContent = antes + Math.round(fin * e).toLocaleString('es-MX') + despues;
+        if (p < 1) requestAnimationFrame(paso); else n.textContent = n.dataset.cuenta;
+    };
+    requestAnimationFrame(paso);
 }
 
 // Aviso de cookies con Consent Mode v2: sin aceptar, GA4 no guarda cookies.

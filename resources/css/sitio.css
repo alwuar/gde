@@ -552,3 +552,41 @@ button, input, select, textarea { font: inherit; }
     .gx-logo span { display: none; }
     .gx-reservar { padding-left: 12px; gap: 8px; }
 }
+
+/* ==================== Animaciones de todo el sitio ====================
+   Las clases las pone sitio.js (sin JavaScript o con «reducir movimiento», todo se ve quieto y completo). */
+@media (prefers-reduced-motion: no-preference) {
+    /* Títulos: cada palabra sube desde detrás de una máscara */
+    .t-anim .palabra { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .08em; margin-bottom: -.08em; }
+    .t-anim .palabra > span { display: inline-block; transform: translateY(105%) rotate(4deg); transform-origin: 0 100%; transition: transform 1s cubic-bezier(.2, .8, .2, 1); transition-delay: calc(var(--w) * 45ms); }
+    .t-anim.visible .palabra > span { transform: none; }
+
+    /* Bloques: suben y aparecen, escalonados dentro de su rejilla */
+    .a-espera { opacity: 0; transform: translateY(32px); }
+    .a-entra { opacity: 1; transform: none; transition: opacity .9s ease, transform 1s cubic-bezier(.2, .8, .2, 1); transition-delay: calc(var(--d, 0) * 90ms); }
+
+    /* Fotos: se descubren de abajo hacia arriba con un leve zoom */
+    .f-espera { clip-path: inset(100% 0 0 0); }
+    .f-entra { animation: foto-entra 1.3s calc(var(--d, 0) * 90ms) cubic-bezier(.7, 0, .2, 1) backwards; }
+    @keyframes foto-entra { from { clip-path: inset(100% 0 0 0); transform: scale(1.25); } to { clip-path: inset(0 0 0 0); transform: scale(1); } }
+
+    /* Etiquetas con punto: el punto late una vez y la línea de título crece */
+    .etiqueta.a-entra::before { animation: punto .9s .3s ease both; }
+    @keyframes punto { 0% { transform: scale(0); } 60% { transform: scale(1.6); } 100% { transform: scale(1); } }
+
+    /* Tarjetas: se levantan un poco al pasar el cursor */
+    .tarjeta, .articulo-tarjeta, .destacada, .categoria { transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
+    .tarjeta:hover, .articulo-tarjeta:hover { transform: translateY(-6px); }
+
+    /* Botones: la flecha avanza */
+    .boton svg, .boton .flecha { transition: transform .35s cubic-bezier(.2, .8, .2, 1); }
+    .boton:hover svg:last-child { transform: translateX(3px); }
+
+    /* Cambio de página suave entre secciones del sitio (navegadores que lo soportan) */
+    @view-transition { navigation: auto; }
+    ::view-transition-old(root) { animation: vt-sale .35s cubic-bezier(.4, 0, 1, 1) both; }
+    ::view-transition-new(root) { animation: vt-entra .55s cubic-bezier(.2, .8, .2, 1) both; }
+    @keyframes vt-sale { to { opacity: 0; transform: translateY(-12px); } }
+    @keyframes vt-entra { from { opacity: 0; transform: translateY(18px); } }
+    .gx-cab { view-transition-name: barra; }
+}
