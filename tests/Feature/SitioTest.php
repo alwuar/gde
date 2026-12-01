@@ -22,20 +22,37 @@ class SitioTest extends TestCase
         }
     }
 
+    /** Solo el bloque de resultados del catálogo (la barra lista todas las experiencias en su buscador). */
+    private function resultados(string $url): string
+    {
+        $html = $this->get($url)->assertOk()->getContent();
+        $inicio = strpos($html, '<div class="resultados">');
+
+        return substr($html, $inicio, strpos($html, '</form>', $inicio) - $inicio);
+    }
+
     public function test_filtros_del_catalogo(): void
     {
-        $this->get('/experiencias?categoria=aventura')->assertSee('Cuatrimotos y cenotes')->assertDontSee('Kayak en manglar');
-        $this->get('/experiencias?zona[]=costa')->assertSee('Kayak en manglar')->assertDontSee('Exploración de grutas');
-        $this->get('/experiencias?precio=0-1000')->assertSee('Observación estelar')->assertDontSee('Apnea primer contacto');
-        $this->get('/experiencias?duracion[]=noche')->assertSee('Observación estelar')->assertDontSee('Kayak en manglar');
-        $this->get('/experiencias?q=flamingos')->assertSee('Flamingos en Celestún')->assertDontSee('Kayak en manglar');
+        $casos = [
+            ['/experiencias?categoria=aventura', 'Cuatrimotos y cenotes', 'Kayak en manglar'],
+            ['/experiencias?zona[]=costa', 'Kayak en manglar', 'Exploración de grutas'],
+            ['/experiencias?precio=0-1000', 'Observación estelar', 'Apnea primer contacto'],
+            ['/experiencias?duracion[]=noche', 'Observación estelar', 'Kayak en manglar'],
+            ['/experiencias?q=flamingos', 'Flamingos en Celestún', 'Kayak en manglar'],
+        ];
+        foreach ($casos as [$url, $si, $no]) {
+            $r = $this->resultados($url);
+            $this->assertStringContainsString($si, $r, $url);
+            $this->assertStringNotContainsString($no, $r, $url);
+        }
     }
 
     public function test_borradores_y_archivadas_no_se_ven(): void
     {
         Experiencia::where('slug', 'kayak-en-manglar')->update(['estado' => 'archivada']);
         $this->get('/experiencias/kayak-en-manglar')->assertNotFound();
-        $this->get('/experiencias')->assertDontSee('Kayak en manglar');
+        $this->assertStringNotContainsString('Kayak en manglar', $this->resultados('/experiencias'));
+        $this->get('/')->assertDontSee('kayak-en-manglar');
         $this->get('/blog/cenotes-abiertos-semiabiertos-y-de-caverna')->assertNotFound();
     }
 

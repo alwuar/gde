@@ -60,27 +60,7 @@
 <body class="@yield('clase_body')">
 <a class="saltar" href="#contenido">Saltar al contenido</a>
 
-<header class="barra">
-    <div class="barra__fila">
-        <a class="barra__marca" href="{{ route('inicio') }}"><img src="{{ asset('img/logo-crema.png') }}" alt="" width="46" height="46"><span>El guía de experiencias</span></a>
-        <nav class="barra__nav" aria-label="Principal">
-            <a href="{{ route('experiencias') }}" @if($seccion === 'experiencias') aria-current="page" @endif>Experiencias</a>
-            <a href="{{ route('blog') }}" @if($seccion === 'blog') aria-current="page" @endif>Blog</a>
-            <a href="{{ route('contacto') }}" @if($seccion === 'contacto') aria-current="page" @endif>Contacto</a>
-        </nav>
-        <a class="barra__reservar" href="{{ route('experiencias') }}">Reservar experiencia</a>
-        <button class="barra__menu" type="button" data-menu aria-expanded="false" aria-controls="menu-movil" aria-label="Abrir menú">
-            <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg>
-        </button>
-    </div>
-</header>
-<nav id="menu-movil" class="menu-movil" aria-label="Menú">
-    <a href="{{ route('inicio') }}">Inicio</a>
-    <a href="{{ route('experiencias') }}">Experiencias</a>
-    <a href="{{ route('blog') }}">Blog</a>
-    <a href="{{ route('contacto') }}">Contacto</a>
-    <a class="boton boton--claro boton--grande" href="{{ route('experiencias') }}">Reservar experiencia</a>
-</nav>
+@include('sitio.partes.barra', ['espacio' => ! request()->routeIs('inicio')])
 
 <main id="contenido">
     @yield('contenido')
