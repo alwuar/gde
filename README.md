@@ -4,7 +4,7 @@ Sitio oficial de El guía de experiencias: catálogo de experiencias en Yucatán
 
 ## Tecnología
 
-- Laravel 11 (PHP 8.2 o superior) con vistas Blade.
+- Laravel 13 (PHP 8.3 o superior) con vistas Blade.
 - MySQL en producción; SQLite para desarrollo y pruebas.
 - Vite para CSS y JavaScript. Los archivos compilados (`public/build`) van en el repositorio, así que el servidor no necesita Node.
 - Editor de artículos: Trix.
