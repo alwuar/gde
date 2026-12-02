@@ -1,22 +1,25 @@
 @extends('sitio.layout')
-@php use App\Support\Ajustes; use App\Support\Whatsapp; @endphp
+@php use App\Support\Ajustes; use App\Support\Whatsapp;
+    // Todo texto del Inicio se edita en Panel › Ajustes › Textos del Inicio; vacío = texto de ejemplo
+    $t = fn (string $k) => Ajustes::get($k) ?: (Ajustes::DEFAULTS[$k] ?? '');
+@endphp
 @section('clase_body', 'oscuro')
 
 @section('contenido')
 <section class="hero">
-    <img class="hero__foto" src="{{ asset(Ajustes::get('inicio_foto')) }}" alt="" fetchpriority="high">
+    <img class="hero__foto" src="{{ asset($t('inicio_foto')) }}" alt="" fetchpriority="high">
     <div class="hero__contenido">
-        <p class="t-gigante" aria-hidden="true">{{ Ajustes::get('inicio_palabra') }}</p>
-        <h1>{{ Ajustes::get('inicio_titulo') }}. {{ Ajustes::get('inicio_subtitulo') }}</h1>
-        <a class="boton boton--claro boton--grande" href="{{ route('experiencias') }}">{{ Ajustes::get('inicio_boton') }} <span class="flecha" aria-hidden="true">→</span></a>
+        <p class="t-gigante" aria-hidden="true">{{ $t('inicio_palabra') }}</p>
+        <h1>{{ rtrim($t('inicio_titulo'), '.') }}. {{ $t('inicio_subtitulo') }}</h1>
+        <a class="boton boton--claro boton--grande" href="{{ route('experiencias') }}">{{ $t('inicio_boton') }} <span class="flecha" aria-hidden="true">→</span></a>
     </div>
 </section>
 
 @if($categorias->isNotEmpty())
 <section class="seccion" aria-labelledby="t-cat">
     <div class="encabezado">
-        <p class="etiqueta">Experiencias</p>
-        <h2 id="t-cat" class="t-1 aparece">{{ Ajustes::get('experiencias_titulo') }}</h2>
+        <p class="etiqueta">{{ $t('experiencias_etiqueta') }}</p>
+        <h2 id="t-cat" class="t-1 aparece">{{ $t('experiencias_titulo') }}</h2>
     </div>
     <div class="categorias">
         @foreach($categorias as $c)
@@ -32,15 +35,17 @@
 
 <section class="seccion">
     <div class="encabezado">
-        <p class="etiqueta">Quiénes somos</p>
+        <p class="etiqueta">{{ $t('nosotros_etiqueta') }}</p>
         <div>
-            <h2 class="t-2 aparece">{{ Ajustes::get('nosotros_titulo') }}</h2>
+            <h2 class="t-2 aparece">{{ $t('nosotros_titulo') }}</h2>
             <div class="nosotros__datos">
-                <p class="entradilla" style="font-size: 17px; color: var(--arena)">{{ Ajustes::get('nosotros_texto') }}</p>
-                <div><p class="dato__numero">{{ $total }}</p><p class="dato__texto">experiencias para elegir</p></div>
-                @if(Ajustes::get('dato_1_numero'))
-                    <div><p class="dato__numero">{{ Ajustes::get('dato_1_numero') }}</p><p class="dato__texto">{{ Ajustes::get('dato_1_texto') }}</p></div>
-                @endif
+                <p class="entradilla" style="font-size: 17px; color: var(--arena)">{{ $t('nosotros_texto') }}</p>
+                <div><p class="dato__numero">{{ $total }}</p><p class="dato__texto">{{ $t('total_texto') }}</p></div>
+                @foreach([1, 2] as $n)
+                    @if(Ajustes::get('dato_' . $n . '_numero'))
+                        <div><p class="dato__numero">{{ Ajustes::get('dato_' . $n . '_numero') }}</p><p class="dato__texto">{{ Ajustes::get('dato_' . $n . '_texto') }}</p></div>
+                    @endif
+                @endforeach
             </div>
         </div>
     </div>
@@ -50,8 +55,8 @@
 <section class="seccion" aria-labelledby="t-dest">
     <div class="contenedor" style="padding-top: 120px; padding-bottom: 56px">
         <div class="fila-titulo">
-            <h2 id="t-dest" class="t-1" style="color: var(--gris-claro)">Experiencias destacadas</h2>
-            <p style="margin: 0; max-width: 380px; color: var(--beige)">Las favoritas de la temporada. Precio desde, sin sorpresas: el final se confirma por WhatsApp.</p>
+            <h2 id="t-dest" class="t-1" style="color: var(--gris-claro)">{{ $t('destacadas_titulo') }}</h2>
+            <p style="margin: 0; max-width: 380px; color: var(--beige)">{{ $t('destacadas_texto') }}</p>
         </div>
     </div>
     <div class="destacadas">
@@ -62,7 +67,7 @@
                     <span class="destacada__nombre">{{ $e->nombre }}</span>
                     @if($e->precio_texto)<span class="precio" style="color: var(--beige)">desde <strong style="color: var(--crema)">{{ $e->precio_texto }}</strong> {{ $e->unidad_nombre }}</span>@endif
                     <span style="margin-top: auto; font-size: 13px; color: var(--gris-claro)">{{ $e->ubicacion ?: $e->zona_nombre }}@if($e->duracion_texto) · {{ $e->duracion_texto }}@endif</span>
-                    <span class="chip">Ver experiencia →</span>
+                    <span class="chip">{{ $t('destacadas_boton') }} →</span>
                 </div>
                 <div class="destacada__foto">@if($e->foto)<img src="{{ asset($e->foto) }}" alt="{{ $e->nombre }}" loading="lazy" width="400" height="500">@endif</div>
             </a>
@@ -73,14 +78,13 @@
 
 <section class="seccion">
     <div class="encabezado">
-        <p class="etiqueta">Cómo reservar</p>
+        <p class="etiqueta">{{ $t('pasos_etiqueta') }}</p>
         <div>
-            <h2 class="t-2 aparece">De la idea a la experiencia en cuatro pasos, sin pagos en línea.</h2>
+            <h2 class="t-2 aparece">{{ $t('pasos_titulo') }}</h2>
             <ol class="pasos" style="list-style: none; padding: 0">
-                <li class="paso"><p class="paso__num">01 · Paso</p><p class="paso__titulo">Elige</p><p>Explora el catálogo y abre la ficha que te guste.</p></li>
-                <li class="paso"><p class="paso__num">02 · Paso</p><p class="paso__titulo">Revisa</p><p>Precio desde, qué incluye y condiciones.</p></li>
-                <li class="paso"><p class="paso__num">03 · Paso</p><p class="paso__titulo">Solicita</p><p>WhatsApp abre con la experiencia ya escrita.</p></li>
-                <li class="paso"><p class="paso__num">04 · Paso</p><p class="paso__titulo">Confirma</p><p>Te damos fecha, cupo y precio final.</p></li>
+                @foreach([1, 2, 3, 4] as $n)
+                    <li class="paso"><p class="paso__num">0{{ $n }} · Paso</p><p class="paso__titulo">{{ $t('paso_' . $n . '_titulo') }}</p><p>{{ $t('paso_' . $n . '_texto') }}</p></li>
+                @endforeach
             </ol>
         </div>
     </div>
@@ -89,10 +93,10 @@
 @if($articulos->isNotEmpty())
 <section class="claro" style="background: var(--crema); color: var(--tinta)" aria-labelledby="t-blog">
     <div class="encabezado" style="padding-bottom: 56px">
-        <p class="etiqueta">Descubriendo Yucatán</p>
+        <p class="etiqueta">{{ $t('blog_etiqueta') }}</p>
         <div class="fila-titulo">
-            <h2 id="t-blog" class="t-2" style="color: var(--selva); max-width: 720px">{{ Ajustes::get('blog_titulo') }}</h2>
-            <a class="enlace" href="{{ route('blog') }}">Leer el blog →</a>
+            <h2 id="t-blog" class="t-2" style="color: var(--selva); max-width: 720px">{{ $t('blog_titulo') }}</h2>
+            <a class="enlace" href="{{ route('blog') }}">{{ $t('blog_enlace') }} →</a>
         </div>
     </div>
     <div class="articulos contenedor" style="max-width: none; padding-bottom: 120px">
@@ -104,12 +108,12 @@
 @endif
 
 <section class="llamado">
-    <img class="llamado__foto" src="{{ asset(Ajustes::get('cta_foto')) }}" alt="" loading="lazy">
+    <img class="llamado__foto" src="{{ asset($t('cta_foto')) }}" alt="" loading="lazy">
     <div class="llamado__contenido">
         <img src="{{ asset('img/logo-crema.png') }}" alt="" width="120" height="120">
-        <h2 class="t-1" style="max-width: 820px">{{ Ajustes::get('cta_titulo') }}</h2>
-        <p class="entradilla" style="max-width: 520px; color: var(--arena)">{{ Ajustes::get('cta_texto') }}</p>
-        <a class="boton boton--claro boton--grande" href="{{ Whatsapp::numero() ? Whatsapp::enlace() : route('contacto') }}" data-evento="clic_whatsapp" data-etiqueta="inicio" rel="noopener">@include('sitio.partes.icono-wa') Escríbenos por WhatsApp</a>
+        <h2 class="t-1" style="max-width: 820px">{{ $t('cta_titulo') }}</h2>
+        <p class="entradilla" style="max-width: 520px; color: var(--arena)">{{ $t('cta_texto') }}</p>
+        <a class="boton boton--claro boton--grande" href="{{ Whatsapp::numero() ? Whatsapp::enlace() : route('contacto') }}" data-evento="clic_whatsapp" data-etiqueta="inicio" rel="noopener">@include('sitio.partes.icono-wa') {{ $t('cta_boton') }}</a>
     </div>
 </section>
 @endsection

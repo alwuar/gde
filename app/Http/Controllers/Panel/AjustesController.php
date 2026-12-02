@@ -25,20 +25,48 @@ class AjustesController extends Controller
                 ['tiktok', 'TikTok', 'url', ''],
             ]],
             'inicio' => ['Textos del Inicio', [
-                ['inicio_palabra', 'Palabra grande del inicio', 'text', 'La palabra gigante sobre la foto principal.'],
-                ['inicio_titulo', 'Titular', 'text', ''],
+                ['#', 'Portada', 'grupo', 'La foto grande con la palabra gigante.'],
+                ['inicio_palabra', 'Palabra grande', 'text', 'La palabra gigante sobre la foto. Mejor una sola palabra corta.'],
+                ['inicio_titulo', 'Titular', 'text', 'Se une con el texto de abajo con un punto.'],
                 ['inicio_subtitulo', 'Texto bajo el titular', 'text', ''],
-                ['inicio_boton', 'Texto del botón', 'text', ''],
+                ['inicio_boton', 'Texto del botón', 'text', 'Lleva al catálogo de experiencias.'],
                 ['inicio_foto', 'Foto principal', 'foto', 'Horizontal, mínimo 1920 px de ancho.'],
-                ['experiencias_titulo', 'Título de la sección Experiencias', 'textarea', ''],
-                ['nosotros_titulo', 'Título de Quiénes somos', 'textarea', ''],
-                ['nosotros_texto', 'Texto de Quiénes somos', 'textarea', ''],
-                ['dato_1_numero', 'Dato destacado: número', 'text', 'Opcional. Ejemplo: 2,000+'],
-                ['dato_1_texto', 'Dato destacado: texto', 'text', 'Ejemplo: viajeros atendidos'],
-                ['blog_titulo', 'Título del bloque del blog', 'text', ''],
-                ['cta_titulo', 'Llamado final: título', 'text', ''],
-                ['cta_texto', 'Llamado final: texto', 'textarea', ''],
-                ['cta_foto', 'Llamado final: foto', 'foto', ''],
+                ['#', 'Experiencias por categoría', 'grupo', 'Las categorías y sus fotos se cambian en Categorías.'],
+                ['experiencias_etiqueta', 'Etiqueta', 'text', 'El texto chico con punto dorado a la izquierda.'],
+                ['experiencias_titulo', 'Título', 'textarea', ''],
+                ['#', 'Quiénes somos', 'grupo', ''],
+                ['nosotros_etiqueta', 'Etiqueta', 'text', ''],
+                ['nosotros_titulo', 'Título', 'textarea', ''],
+                ['nosotros_texto', 'Texto', 'textarea', ''],
+                ['total_texto', 'Texto junto al número de experiencias', 'text', 'El número se cuenta solo con las experiencias publicadas.'],
+                ['dato_1_numero', 'Dato 1: número', 'text', 'Opcional. Ejemplo: 2,000+'],
+                ['dato_1_texto', 'Dato 1: texto', 'text', 'Ejemplo: viajeros atendidos'],
+                ['dato_2_numero', 'Dato 2: número', 'text', 'Opcional. Ejemplo: 8 años'],
+                ['dato_2_texto', 'Dato 2: texto', 'text', 'Ejemplo: recorriendo Yucatán'],
+                ['#', 'Experiencias destacadas', 'grupo', 'Cuáles salen se elige en cada experiencia con «Destacada».'],
+                ['destacadas_titulo', 'Título', 'text', ''],
+                ['destacadas_texto', 'Texto', 'textarea', ''],
+                ['destacadas_boton', 'Texto del botón de cada tarjeta', 'text', ''],
+                ['#', 'Cómo reservar', 'grupo', 'Los cuatro pasos.'],
+                ['pasos_etiqueta', 'Etiqueta', 'text', ''],
+                ['pasos_titulo', 'Título', 'textarea', ''],
+                ['paso_1_titulo', 'Paso 1: título', 'text', ''],
+                ['paso_1_texto', 'Paso 1: texto', 'text', ''],
+                ['paso_2_titulo', 'Paso 2: título', 'text', ''],
+                ['paso_2_texto', 'Paso 2: texto', 'text', ''],
+                ['paso_3_titulo', 'Paso 3: título', 'text', ''],
+                ['paso_3_texto', 'Paso 3: texto', 'text', ''],
+                ['paso_4_titulo', 'Paso 4: título', 'text', ''],
+                ['paso_4_texto', 'Paso 4: texto', 'text', ''],
+                ['#', 'Blog', 'grupo', 'Los artículos que salen son los más recientes publicados.'],
+                ['blog_etiqueta', 'Etiqueta', 'text', ''],
+                ['blog_titulo', 'Título', 'text', ''],
+                ['blog_enlace', 'Texto del enlace al blog', 'text', ''],
+                ['#', 'Llamado final', 'grupo', 'La foto de abajo con el botón de WhatsApp.'],
+                ['cta_titulo', 'Título', 'text', ''],
+                ['cta_texto', 'Texto', 'textarea', ''],
+                ['cta_boton', 'Texto del botón', 'text', ''],
+                ['cta_foto', 'Foto', 'foto', 'Horizontal, mínimo 1920 px de ancho.'],
             ]],
             'catalogo' => ['Catálogo', [
                 ['rangos_precio', 'Rangos del filtro de precio', 'text', 'Separados por coma. Ejemplo: 0-1000,1000-2000,2000- (el último sin tope).'],
@@ -64,8 +92,9 @@ class AjustesController extends Controller
     {
         $secciones = self::secciones();
         abort_unless(isset($secciones[$seccion]), 404);
+        $campos = array_filter($secciones[$seccion][1], fn ($c) => $c[2] !== 'grupo');
         $reglas = [];
-        foreach ($secciones[$seccion][1] as [$clave, , $tipo]) {
+        foreach ($campos as [$clave, , $tipo]) {
             $reglas[$clave] = match ($tipo) {
                 'email' => ['nullable', 'email', 'max:160'],
                 'url' => ['nullable', 'url', 'max:300'],
@@ -74,11 +103,11 @@ class AjustesController extends Controller
                 default => ['nullable', 'string', 'max:2000'],
             };
         }
-        $etiquetas = collect($secciones[$seccion][1])->mapWithKeys(fn ($c) => [$c[0] => mb_strtolower($c[1])])->all();
+        $etiquetas = collect($campos)->mapWithKeys(fn ($c) => [$c[0] => mb_strtolower($c[1])])->all();
         $d = $request->validate($reglas, [], $etiquetas);
 
         $guardar = [];
-        foreach ($secciones[$seccion][1] as [$clave, , $tipo]) {
+        foreach ($campos as [$clave, , $tipo]) {
             if ($tipo === 'foto') {
                 if ($request->hasFile($clave)) {
                     Imagenes::borrar(Ajustes::get($clave));

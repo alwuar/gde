@@ -84,6 +84,20 @@ class PanelTest extends TestCase
         $this->assertSame('529991234567', Ajustes::get('whatsapp'));
     }
 
+    public function test_todos_los_textos_del_inicio_se_editan_y_vacio_regresa_al_de_ejemplo(): void
+    {
+        $this->actingAs($this->admin())->put('/panel/ajustes/inicio', [
+            'inicio_palabra' => 'Mayab', 'pasos_titulo' => 'Reserva en cuatro pasos y aparta en línea.', 'paso_3_titulo' => 'Aparta',
+            'destacadas_titulo' => 'Lo más pedido', 'blog_enlace' => 'Ver todas las guías', 'cta_boton' => 'Hablemos', 'dato_2_numero' => '8 años', 'dato_2_texto' => 'en Yucatán',
+            'nosotros_etiqueta' => '',
+        ])->assertSessionHasNoErrors();
+        $this->get('/')->assertOk()->assertSee('Mayab')->assertSee('Reserva en cuatro pasos y aparta en línea.')->assertSee('Aparta')
+            ->assertSee('Lo más pedido')->assertSee('Ver todas las guías')->assertSee('Hablemos')->assertSee('8 años')
+            ->assertSee('Quiénes somos')                                  // vacío: vuelve el texto de ejemplo
+            ->assertDontSee('sin pagos en línea');
+        $this->actingAs($this->admin())->get('/panel/ajustes/inicio')->assertOk()->assertSee('Cómo reservar')->assertSee('Llamado final');
+    }
+
     public function test_el_editor_recibe_titulos_y_fotos_en_su_formato(): void
     {
         $html = Html::paraEditor('<h2>Uno</h2><figure><img src="/img/a.jpg" alt=""><figcaption>Pie</figcaption></figure>');
