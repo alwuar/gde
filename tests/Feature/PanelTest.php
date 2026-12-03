@@ -95,6 +95,7 @@ class PanelTest extends TestCase
             ->assertSee('Lo más pedido')->assertSee('Ver todas las guías')->assertSee('Hablemos')->assertSee('8 años')
             ->assertSee('Quiénes somos')                                  // vacío: vuelve el texto de ejemplo
             ->assertDontSee('sin pagos en línea');
+        $this->assertStringContainsString('48 horas', \App\Support\Ajustes::DEFAULTS['paso_4_texto']);
         $this->actingAs($this->admin())->get('/panel/ajustes/inicio')->assertOk()->assertSee('Cómo reservar')->assertSee('Llamado final');
     }
 
